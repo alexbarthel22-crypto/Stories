@@ -735,7 +735,7 @@ ROOM_ZOOM = {'ritual': 1.4, 'evening': 1.4, 'split': 1.4, 'morning': 1.4, 'forge
              'friend': 1.25, 'answer': 1.25, 'end': 1.25, 'home': 1.3}
 
 
-def frame(ctx, T):
+def frame_main(ctx, T):
     cur = SC[0]
     for s_ in SC:
         if T >= s_[1]:
@@ -753,3 +753,125 @@ def frame(ctx, T):
     for s_ in SC[1:]:
         if 0 <= T - s_[1] < 0.08:
             rect(ctx, 0, 0, W, H, alpha(C['white'], 0.3 * (1 - (T - s_[1]) / 0.08)))
+
+
+# ---------------------------------------------------------------- Countdown-Intro + RÄTSEL-Kennzeichnung
+D = 4.7
+CD = {'3': 0.10, '2': 0.98, '1': 1.96, 'falsch': 2.82, 'zurueck': 3.60, 'anfang': 3.98}
+END_MAIN = END
+END = END_MAIN + D
+T_BASE = nw('den', 0, after=nw('bett')) + 1.2     # Shelly legt den Schuh in den Safe
+
+
+def big_num(ctx, s, x, y, size, col, k):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(k, k)
+    ctx.select_font_face(SLAB, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+    ctx.set_font_size(size)
+    e = ctx.text_extents(s)
+    ctx.move_to(-e.x_advance / 2, size * 0.36)
+    ctx.text_path(s)
+    ctx.set_line_width(size * 0.12)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    src(ctx, P['ink'])
+    ctx.stroke_preserve()
+    src(ctx, col)
+    ctx.fill()
+    ctx.restore()
+
+
+def badge(ctx, T, label, col, t0=0.0):
+    if not UI_ON[0]:
+        return
+    k = back_out(T, t0, t0 + 0.3, 2.0) if T < t0 + 0.3 else 1.0
+    if k <= 0.01:
+        return
+    ctx.save()
+    ctx.translate(190, 175)
+    ctx.rotate(math.radians(-4))
+    ctx.scale(k, k)
+    tw = text_size(ctx, label, 44, SLAB)[0]
+    w = tw + 96
+    fill_rrect(ctx, -w / 2 + 5, -40 + 8, w, 80, 14, alpha(C['shadow'], 0.35))
+    fill_rrect(ctx, -w / 2, -40, w, 80, 14, col)
+    ctx.new_sub_path()
+    ctx.arc(-w / 2 + 38, 0, 20, 0, 2 * math.pi)
+    src(ctx, C['white'])
+    ctx.fill()
+    text(ctx, '?' if label == 'RÄTSEL' else '!', -w / 2 + 38, 1, 30, col, font=SLAB)
+    text(ctx, label, 24, 2, 44, C['white'], font=SLAB)
+    ctx.restore()
+
+
+def intro(ctx, T):
+    t_f, t_z = CD['falsch'], CD['zurueck']
+    if T < t_z:
+        shake = max(0.0, 1 - (T - t_f) / 0.4) if T >= t_f else 0.0
+        z = lerp(1.0, 1.1, ease(T, 0, t_f))
+        ctx.save()
+        ctx.translate(540 + math.sin(T * 80) * 16 * shake, 1100 + math.cos(T * 70) * 12 * shake)
+        ctx.scale(z, z)
+        ctx.translate(-540, -1100)
+        frame_main(ctx, T_BASE)
+        ctx.restore()
+        paper_card(ctx, 5.0, 0.0, [('WARUM SPERRT SHELLY', 40, SLAB, P['ink']), ('1 SCHUH IN DEN SAFE?', 52, SLAB, P['red'])],
+                   540, 1560, 2)
+        if UI_ON[0] and T < t_f:
+            k = clamp(T / t_f)
+            fill_rrect(ctx, 140, 270, 800, 30, 15, alpha(C['ink'], 0.5))
+            fill_rrect(ctx, 140, 270, 800 * (1 - k), 30, 15, mixc(C['green'], P['red'], k))
+        cur = None
+        for lab_, key, col in (('3', '3', C['white']), ('2', '2', P['red']), ('1', '1', P['red'])):
+            if T >= CD[key]:
+                cur = (lab_, key, col)
+        if cur and T < t_f and UI_ON[0]:
+            lab_, key, col = cur
+            k = lerp(1.8, 1.0, 1 - (1 - clamp((T - CD[key]) / 0.2)) ** 3)
+            big_num(ctx, lab_, 820, 540, 260, col, k)
+        if T >= t_f:
+            kk = clamp((T - t_f) / 0.15)
+            rect(ctx, 0, 0, W, H, alpha(hexc('#C8222A'), 0.35 * (1 - 0.5 * clamp((T - t_f - 0.3) / 0.4))))
+            if UI_ON[0]:
+                ctx.save()
+                ctx.translate(540, 620)
+                ctx.rotate(math.radians(-6))
+                sc = lerp(2.4, 1.0, 1 - (1 - kk) ** 3)
+                ctx.scale(sc, sc)
+                tw = text_size(ctx, 'FALSCH!', 120, SLAB)[0]
+                fill_rrect(ctx, -tw / 2 - 40 + 8, -95 + 14, tw + 80, 190, 24, alpha(C['shadow'], 0.4))
+                fill_rrect(ctx, -tw / 2 - 40, -95, tw + 80, 190, 24, P['red'])
+                text(ctx, 'FALSCH!', 0, 0, 120, C['white'], font=SLAB)
+                ctx.restore()
+        badge(ctx, T, 'RÄTSEL', P['red'])
+        return
+    # Zurückspulen: das Video läuft rückwärts bis zum Anfang
+    k = clamp((T - t_z) / (D - t_z))
+    frame_main(ctx, lerp(T_BASE, 0.0, k ** 0.8))
+    rect(ctx, 0, 0, W, H, alpha(hexc('#0E1430'), 0.35))
+    r = random.Random(int(T * 30))
+    for i in range(14):
+        y = r.uniform(0, H)
+        rect(ctx, 0, y, W, r.uniform(3, 10), alpha(C['white'], r.uniform(0.15, 0.4)))
+    if UI_ON[0]:
+        for j in range(2):
+            poly(ctx, [(150 + j * 60, 330), (210 + j * 60, 290), (210 + j * 60, 370)], C['white'])
+        text(ctx, 'ZURÜCK', 290, 330, 54, C['white'], font=SLAB, align='l')
+        if T >= CD['anfang'] - 0.05:
+            paper_card(ctx, T, CD['anfang'] - 0.05, [('ZURÜCK AUF', 40, SLAB, P['ink']), ('ANFANG', 80, SLAB, P['red'])], 540, 800, -3)
+    if T > D - 0.12:
+        rect(ctx, 0, 0, W, H, alpha(C['white'], (T - (D - 0.12)) / 0.12 * 0.6))
+
+
+def frame(ctx, T):
+    if T < D:
+        intro(ctx, T)
+        return
+    t = T - D
+    frame_main(ctx, t)
+    t_sol = TW('hier') - 0.1
+    t_out = TW('und', 0, after=nw('kommentare', 1) + 0.1) - 0.1
+    if t < t_sol:
+        badge(ctx, t, 'RÄTSEL', P['red'], -1.0)
+    elif t < t_out:
+        badge(ctx, t, 'LÖSUNG', hexc('#2F8A4A'), t_sol)
