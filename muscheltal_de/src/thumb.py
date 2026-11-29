@@ -29,7 +29,7 @@ def bubble(name, x, y, r, fx, fy, lab):
 
 bubble('cafemiau', 280, 1000, 190, 0.5, 0.5, 'CAFÉ MIAU')
 bubble('gamelagoon', 800, 1040, 190, 0.5, 0.48, 'GAME LAGOON')
-bubble('tierheim', 300, 1480, 170, 0.5, 0.48, 'TIERHEIM')
-bubble('hotel', 790, 1500, 170, 0.55, 0.46, 'HOTEL SANDKORN')
+bubble('sunken', 300, 1480, 170, 0.5, 0.5, 'SUNKEN PEARL')
+bubble('golden', 790, 1500, 170, 0.5, 0.42, 'GOLDEN PEARL')
 mt.neu_stamp(c, 5, 0, 880, 800)
 s.write_to_png(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'thumbnail.png'))

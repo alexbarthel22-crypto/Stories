@@ -425,25 +425,128 @@ def sc_islands(ctx, T, t0):
         card(ctx, T, t_b, [('ES WIRD STÄNDIG', 50, SLAB, P['ink']), ('GEBAUT!', 80, SLAB, P['red'])], 540, 340, 2)
 
 
-def building(name, title, sub, col=None, fx=0.5, fy=0.48, ring=None):
+def building(name, title, sub, col=None, fx=0.5, fy=0.48, ring=None, head='DIE NEUESTEN GEBÄUDE', stamp=True):
     def sc(ctx, T, t0):
         nxt = next((s[1] for s in SC if s[1] > t0 + 0.01), END)
         shot(ctx, name, ease(T, t0, nxt), 1.22, 1.0, fx, fy)
         shade(ctx)
         if ring:
             ring_pulse(ctx, T, t0 + 0.5, *ring)
-        card(ctx, T, t0 + 0.05, [('DIE NEUESTEN GEBÄUDE', 40, SLAB, P['ink'])], 540, 300, -2)
+        card(ctx, T, t0 + 0.05, [(head, 40, SLAB, P['ink'])], 540, 300, -2)
         info(ctx, T, t0 + 0.25, title, sub, col)
-        neu_stamp(ctx, T, t0 + 0.45, 860, 520)
+        if stamp:
+            neu_stamp(ctx, T, t0 + 0.45, 860, 520)
+        else:
+            sparkle(ctx, T, t0 + 0.3)
     return sc
 
 
-def sc_hotel(ctx, T, t0):
-    shot(ctx, 'hotel', ease(T, t0, nw('und', 0, after=nw('weiter')) - 0.1), 1.25, 1.0, 0.55, 0.47)
+def sparkle(ctx, T, t0):
+    if T < t0 or not UI_ON[0]:
+        return
+    r = random.Random(11)
+    for i in range(14):
+        x, y = r.uniform(120, 960), r.uniform(520, 1300)
+        ph = (T * r.uniform(0.6, 1.2) + r.random()) % 1.0
+        sz = 26 * math.sin(ph * math.pi) * clamp((T - t0) / 0.4)
+        if sz <= 1:
+            continue
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(ph * 2)
+        poly(ctx, [(0, -sz), (sz * 0.25, -sz * 0.25), (sz, 0), (sz * 0.25, sz * 0.25), (0, sz), (-sz * 0.25, sz * 0.25), (-sz, 0),
+                   (-sz * 0.25, -sz * 0.25)], alpha(hexc('#FFF1A8'), 0.95))
+        ctx.restore()
+
+
+def person_icon(ctx, x, y, s, col):
+    circle(ctx, x, y - 22 * s, 16 * s, col)
+    ctx.new_path()
+    ctx.arc(x, y + 22 * s, 28 * s, math.pi, 2 * math.pi)
+    ctx.close_path()
+    src(ctx, col)
+    ctx.fill()
+
+
+def sc_follow(ctx, T, t0):
+    t_j = nw('jeder', 1) - 0.2
+    nxt = nw('und', 0, after=nw('follow')) - 0.1
+    shot(ctx, 'huetten', ease(T, t0, nxt), 1.25, 1.0)
+    rect(ctx, 0, 0, W, H, alpha(hexc('#07547A'), 0.35))
     shade(ctx)
-    card(ctx, T, t0 + 0.05, [('GERADE IM BAU', 50, SLAB, P['red'])], 540, 300, -2)
-    info(ctx, T, t0 + 0.25, 'HOTEL SANDKORN', 'AUF DER HAUPT-INSEL', y=1300)
-    progress(ctx, T, nw('mit', 0, after=nw('sandkorn')) - 0.2, 540, 1600)
+    if T < t_j:
+        card(ctx, T, t0 + 0.05, [('UND DAS BESTE:', 56, SLAB, P['ink'])], 540, 300, -2)
+    else:
+        card(ctx, T, t_j, [('JEDER FOLLOW', 64, SLAB, P['ink']), ('BAUT MIT!', 80, SLAB, P['red'])], 540, 330, 2)
+    if not UI_ON[0]:
+        return
+    # Rechnung: 1 neuer Bewohner = +5 Muscheln
+    t1 = t0 + 0.5
+    if T >= t1:
+        k, wob = pop_in(T, t1)
+        ctx.save()
+        ctx.translate(540, 720)
+        ctx.rotate(math.radians(-2 + wob))
+        ctx.scale(max(k, 0.01), max(k, 0.01))
+        pop_box(ctx, 860, 210, WHITE, r=44)
+        person_icon(ctx, -320, 6, 1.3, TEAL)
+        ptext(ctx, '+1', -220, 0, 84, TEAL, outline=8)
+        ptext(ctx, '=', -60, 0, 84, INK)
+        shell_icon(ctx, 120, -22, 1.25, hexc('#FFB6C8'), PINK)
+        ptext(ctx, '+5', 270, 0, 84, PINK, outline=8)
+        tw = ptw(ctx, 'PRO NEUEM BEWOHNER', 30, SUBF, True)
+        fill_rrect(ctx, -tw / 2 - 20, 70, tw + 40, 50, 25, INK)
+        ptext(ctx, 'PRO NEUEM BEWOHNER', 0, 95, 30, WHITE, SUBF, True)
+        ctx.restore()
+    # Muschelkasse + Balken für das nächste Gebäude
+    t2 = t0 + 1.2
+    if T >= t2:
+        n = int(max(0, T - t2) / 0.4)
+        k, wob = pop_in(T, t2)
+        ctx.save()
+        ctx.translate(540, 1150)
+        ctx.rotate(math.radians(2 + wob))
+        ctx.scale(max(k, 0.01), max(k, 0.01))
+        pop_box(ctx, 860, 250, YEL, r=44)
+        ptext(ctx, 'MUSCHEL-KASSE', 0, -76, 46, INK)
+        shell_icon(ctx, -300, 20, 1.0, hexc('#FFB6C8'), PINK)
+        ptext(ctx, f'{1135 + 5 * n:,}'.replace(',', '.'), -150, 12, 70, WHITE, outline=10, align='l')
+        f = clamp(0.42 + n * 0.035, 0, 0.98)
+        fill_rrect(ctx, 60, -10, 330, 44, 22, hexc('#FFF4D0'))
+        fill_rrect(ctx, 60, -10, max(44, 330 * f), 44, 22, TEAL)
+        rrect(ctx, 60, -10, 330, 44, 22)
+        ctx.set_line_width(5)
+        src(ctx, INK)
+        ctx.stroke()
+        ptext(ctx, 'NÄCHSTES GEBÄUDE', 225, 70, 30, INK, SUBF, True)
+        ctx.restore()
+        # neue Follower + fliegende Muscheln
+        for i in range(n + 1):
+            d = T - (t2 + i * 0.4)
+            if 0 <= d < 0.9:
+                x0 = 180 + (i * 233) % 720
+                kk = ease(d, 0, 0.9)
+                bx, by = lerp(x0, 300, kk), lerp(1720, 1170, kk)
+                ctx.save()
+                ctx.translate(x0, 1700 - 80 * min(1, d * 3))
+                a_ = 1 - clamp((d - 0.5) / 0.4)
+                fill_rrect(ctx, -110, -36, 220, 72, 36, alpha(PINK, a_))
+                ptext(ctx, '+1 FOLLOW', 0, 0, 32, alpha(WHITE, a_), SUBF, True)
+                ctx.restore()
+                shell_icon(ctx, bx, by, 0.7 * (1 - 0.4 * kk))
+    if T >= t_j:
+        k, wob = pop_in(T, t_j + 0.2)
+        pulse = 1 + 0.06 * math.sin(T * 9)
+        ctx.save()
+        ctx.translate(540, 1560)
+        ctx.scale(max(k, 0.01) * pulse, max(k, 0.01) * pulse)
+        pop_box(ctx, 420, 130, PINK, r=65)
+        ptext(ctx, 'FOLGEN', 0, 0, 64, WHITE, outline=8)
+        ctx.restore()
+        tp = (T - t_j) % 0.9
+        hy = 1640 + 40 * abs(math.sin(tp / 0.9 * math.pi))
+        circle(ctx, 640, hy, 34, hexc('#F2C6A0'))
+        rect(ctx, 626, hy, 28, 60, hexc('#F2C6A0'))
 
 
 def sc_outro(ctx, T, t0):
@@ -477,8 +580,12 @@ SC = [
     ('tierheim', nw('im') - 0.1, building('tierheim', 'TIERHEIM PFOTENKUSS', 'JEDEN TAG TIERE ADOPTIEREN')),
     ('game', nw('in', 0, after=nw('adoptieren')) - 0.1, building('gamelagoon', 'GAME LAGOON', 'GAMING-LADEN · KOKOS-KÜSTE')),
     ('kino', nw('und', 0, after=nw('gezockt')) - 0.05, building('kino', 'FREILUFTKINO', 'FR + SA · 20 BIS 22 UHR')),
-    ('hotel', nw('und', 0, after=nw('himmel')) - 0.1, sc_hotel),
-    ('outro', nw('und', 0, after=nw('weiter')) - 0.1, sc_outro),
+    ('golden', nw('im', 0, after=nw('himmel')) - 0.1,
+     building('golden', 'GOLDEN PEARL', 'DAS EDELSTE HAUS · KOKOS-KÜSTE', fx=0.5, fy=0.42, head='HIGHLIGHT', stamp=False)),
+    ('sunken', nw('und', 0, after=nw('riesenpale')) - 0.1,
+     building('sunken', 'SUNKEN PEARL', 'WOHNEN UNTER DEM MEER', fx=0.5, fy=0.5, head='HIGHLIGHT', stamp=False)),
+    ('follow', nw('und', 0, after=nw('wasser')) - 0.1, sc_follow),
+    ('outro', nw('und', 0, after=nw('follow')) - 0.1, sc_outro),
 ]
 
 

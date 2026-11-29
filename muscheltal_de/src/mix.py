@@ -58,8 +58,18 @@ for n, t, _ in h.SC[1:]:
     put('swoosh', t - 0.1, -12)
 for n, t, _ in h.SC[4:9]:
     put('ding', t + 0.45, -12)
+sc = {n: t for n, t, _ in h.SC}
+for n in ('golden', 'sunken'):
+    put('ding', sc[n] + 0.3, -14)
+tf = sc['follow']
+for i in range(12):
+    t = tf + 1.2 + i * 0.4
+    if t < sc['outro']:
+        put('click', t, -14)
+put('pop', tf + 0.5, -10)
+put('pop', tf + 1.2, -10)
 for t in [h.T_WELC, nw('jeder') - 0.1, nw('kommentaren') - 0.2, nw('800') - 0.2, nw('zwei', 1) - 0.2, nw('und', 0, after=nw('inseln')) - 0.1,
-          nw('mit', 0, after=nw('sandkorn')) - 0.2, nw('wohnst') - 0.6, nw('folge') - 0.05, nw('hütte', 1) - 0.2]:
+          nw('jeder', 1) - 0.2, nw('wohnst') - 0.6, nw('folge') - 0.05, nw('hütte', 1) - 0.2]:
     put('pop', t, -10)
 vo = load(f'{ROOT}/audio/vo.wav')
 last = h.NEW[-1][2] + 0.15
