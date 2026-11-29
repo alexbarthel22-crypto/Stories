@@ -10,7 +10,8 @@ NEW = json.load(open(f'{ROOT}/audio/vo_words.json'))
 
 
 def _norm(w):
-    return re.sub(r"[^\wäöüß']", '', w.lower()).replace('ß', 'ss')
+    w = re.sub(r"[^\wäöüß']", '', w.lower()).replace('ß', 'ss')
+    return {'3': 'drei', '2': 'zwei', '1': 'eins'}.get(w, w)
 
 
 def nw(prefix, k=0, after=-1.0, end=False):
@@ -150,7 +151,7 @@ def url_card(ctx, T, t0, x, y, s=1.0):
     ctx.translate(x, y)
     ctx.rotate(math.radians(-3))
     ctx.scale(k * s, k * s)
-    tw = text_size(ctx, 'MUSCHELTAL.DE', 92, SLAB)[0]
+    tw = text_size(ctx, 'MUSCHELTAL', 92, SLAB)[0]
     w, h = tw + 210, 190
     fill_rrect(ctx, -w / 2 + 10, -h / 2 + 14, w, h, 40, alpha(C['shadow'], 0.45))
     fill_rrect(ctx, -w / 2, -h / 2, w, h, 40, hexc('#FFD23A'))
@@ -159,7 +160,7 @@ def url_card(ctx, T, t0, x, y, s=1.0):
     src(ctx, hexc('#2A1B12'))
     ctx.stroke()
     shell_icon(ctx, -w / 2 + 92, -14, 1.35)
-    text(ctx, 'MUSCHELTAL.DE', 62, 6, 92, hexc('#2A1B12'), font=SLAB)
+    text(ctx, 'MUSCHELTAL', 62, 6, 92, hexc('#2A1B12'), font=SLAB)
     ctx.restore()
 
 
@@ -279,7 +280,7 @@ def sc_intro(ctx, T, t0):
     rect(ctx, 0, 0, W, H, alpha(C['white'], 0.8 * (1 - k)))
     shade(ctx)
     confetti(ctx, T, T_WELC)
-    card(ctx, T, T_WELC, [('WILLKOMMEN AUF', 46, SLAB, P['ink'])], 540, 360, -2)
+    card(ctx, T, T_WELC, [('WILLKOMMEN IN', 46, SLAB, P['ink'])], 540, 360, -2)
     url_card(ctx, T, T_WELC + 0.15, 540, 620)
 
 
@@ -369,7 +370,6 @@ def sc_outro(ctx, T, t0):
             tick_mark(ctx, 120, 0, 34, C['white'])
         ctx.restore()
     hut(ctx, T, nw('hütte', 1) - 0.2, 780, 1250)
-    url_card(ctx, T, t0 + 0.2, 540, 1560, 0.8)
 
 
 SC = [

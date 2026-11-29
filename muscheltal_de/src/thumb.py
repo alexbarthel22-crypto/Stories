@@ -8,7 +8,7 @@ s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s)
 mt.shot(c, 'haupt', 0.0, 1.05, 1.05)
 rect(c, 0, 0, W, H, alpha(hexc('#07547A'), 0.18))
 mt.shade(c)
-retro.paper_card(c, 5, 0, [('DAS IST', 40, TYPE, P['red']), ('UNSERE INSEL-WELT', 52, SLAB, P['ink'])], 540, 300, -2)
+retro.paper_card(c, 5, 0, [('WILLKOMMEN IN', 40, TYPE, P['red']), ('UNSERER INSEL-WELT', 52, SLAB, P['ink'])], 540, 300, -2)
 mt.url_card(c, 5, 0, 540, 530, 1.0)
 
 
