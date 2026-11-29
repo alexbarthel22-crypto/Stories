@@ -576,7 +576,6 @@ SC = [
     ('vote', nw('und', 0) - 0.1, sc_vote),
     ('islands', nw('schon') - 0.1, sc_islands),
     ('cafe', nw('ganz') - 0.1, building('cafemiau', 'CAFÉ MIAU', 'KATZENCAFÉ · KOKOS-KÜSTE')),
-    ('anleger', nw('von') - 0.1, building('anleger', 'ANLEGESTELLE', 'MIT DER FÄHRE „SEESTERN“', fx=0.5, fy=0.5)),
     ('tierheim', nw('im') - 0.1, building('tierheim', 'TIERHEIM PFOTENKUSS', 'JEDEN TAG TIERE ADOPTIEREN')),
     ('game', nw('in', 0, after=nw('adoptieren')) - 0.1, building('gamelagoon', 'GAME LAGOON', 'GAMING-LADEN · KOKOS-KÜSTE')),
     ('kino', nw('und', 0, after=nw('gezockt')) - 0.05, building('kino', 'FREILUFTKINO', 'FR + SA · 20 BIS 22 UHR')),

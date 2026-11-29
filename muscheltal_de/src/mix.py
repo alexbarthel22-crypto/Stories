@@ -56,7 +56,7 @@ put('boom', h.T_WELC - 0.05, -10)
 put('tada', h.T_WELC + 0.1, -10)
 for n, t, _ in h.SC[1:]:
     put('swoosh', t - 0.1, -12)
-for n, t, _ in h.SC[4:9]:
+for n, t, _ in h.SC[4:8]:
     put('ding', t + 0.45, -12)
 sc = {n: t for n, t, _ in h.SC}
 for n in ('golden', 'sunken'):
