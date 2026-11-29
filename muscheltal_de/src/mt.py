@@ -25,10 +25,97 @@ VO_END = NEW[-1][2] + 0.3
 END = VO_END + 1.6
 
 
-def card(ctx, *a, **k):
+# ---------------------------------------------------------------- Pop-Stil (modern, poppig)
+HF = 'Luckiest Guy'
+SUBF = 'Fredoka'
+INK, PINK, YEL, TEAL, WHITE = hexc('#2A1B12'), hexc('#E8467C'), hexc('#FFD23F'), hexc('#14A3B5'), hexc('#FFFFFF')
+SLAB = HF
+
+
+def ptext(ctx, s, x, y, size, col, font=HF, bold=False, outline=0, ocol=None, align='c'):
+    ctx.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    ctx.set_font_size(size)
+    e = ctx.text_extents(s)
+    xx = x - e.x_advance / 2 if align == 'c' else x
+    yy = y + size * (0.38 if font == HF else 0.34)
+    ctx.move_to(xx, yy)
+    ctx.text_path(s)
+    if outline:
+        ctx.set_line_width(outline)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        src(ctx, ocol or INK)
+        ctx.stroke_preserve()
+    src(ctx, col)
+    ctx.fill()
+    return e.x_advance
+
+
+def ptw(ctx, s, size, font=HF, bold=False):
+    ctx.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    ctx.set_font_size(size)
+    return ctx.text_extents(s).x_advance
+
+
+def pop_box(ctx, w, h, bg, r=34, lw=7, sh=12):
+    fill_rrect(ctx, -w / 2 + sh * 0.4, -h / 2 + sh, w, h, r, INK)
+    fill_rrect(ctx, -w / 2, -h / 2, w, h, r, bg)
+    fill_rrect(ctx, -w / 2 + 14, -h / 2 + 10, w - 28, h * 0.32, r * 0.7, alpha(WHITE, 0.22))
+    rrect(ctx, -w / 2, -h / 2, w, h, r)
+    ctx.set_line_width(lw)
+    src(ctx, INK)
+    ctx.stroke()
+
+
+def pop_in(T, t0):
+    """federnder Auftritt: Skala + kleine Drehung."""
+    d = T - t0
+    k = back_out(T, t0, t0 + 0.32, 2.4)
+    wob = math.sin(d * 18) * math.exp(-d * 6) * 6 if d > 0 else 0
+    return k, wob
+
+
+COLMAP = None
+
+
+def _col(c):
+    if c is P['red']:
+        return PINK
+    if c is P['ink']:
+        return INK
+    return TEAL if abs(c[1] - c[0]) > 0.2 else c
+
+
+def card(ctx, T, t0, lines, x=540, y=620, rot=-2.0, bg=None):
+    if not UI_ON[0] or T < t0:
+        return
+    k, wob = pop_in(T, t0)
+    if k <= 0.001:
+        return
     ctx.save()
     ctx.identity_matrix()
-    retro.paper_card(ctx, *a, **k)
+    rows = []
+    for s_, sz, f, col in lines:
+        sub = f != SLAB
+        size = sz * (0.95 if sub else 1.2)
+        rows.append((s_.upper() if not sub else s_.upper(), size, sub, _col(col)))
+    ws = [ptw(ctx, r_[0], r_[1], SUBF if r_[2] else HF, r_[2]) + (40 if r_[2] else 0) for r_ in rows]
+    w = min(960, max(ws) + 96)
+    h = sum(r_[1] * (1.25 if r_[2] else 1.12) for r_ in rows) + 64
+    ctx.translate(x, y + math.sin(T * 2.2 + x) * 3)
+    ctx.rotate(math.radians(rot * 0.8 + wob))
+    ctx.scale(k, k)
+    pop_box(ctx, w, h, bg or WHITE)
+    yy = -h / 2 + 34
+    for s_, size, sub, col in rows:
+        lh = size * (1.25 if sub else 1.12)
+        cy = yy + lh / 2
+        if sub:
+            tw = ptw(ctx, s_, size, SUBF, True)
+            fill_rrect(ctx, -tw / 2 - 20, cy - size * 0.62, tw + 40, size * 1.24, size * 0.62, col if col is not INK else TEAL)
+            ptext(ctx, s_, 0, cy, size, WHITE, SUBF, True)
+        else:
+            ptext(ctx, s_, 0, cy, size, col)
+        yy += lh
     ctx.restore()
 
 
@@ -73,10 +160,10 @@ def big_num(ctx, s, x, y, size, col, k):
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(k, k)
-    ctx.select_font_face(SLAB, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+    ctx.select_font_face(HF, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
     ctx.set_font_size(size)
     e = ctx.text_extents(s)
-    ctx.move_to(-e.x_advance / 2, size * 0.36)
+    ctx.move_to(-e.x_advance / 2, size * 0.38)
     ctx.text_path(s)
     ctx.set_line_width(size * 0.12)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -126,19 +213,24 @@ def neu_stamp(ctx, T, t0, x, y):
         poly(ctx, [(0, 0), (math.cos(a - 0.12) * 96, math.sin(a - 0.12) * 96), (math.cos(a + 0.12) * 96, math.sin(a + 0.12) * 96)],
              hexc('#FFD23A'))
     circle(ctx, 4, 8, 78, alpha(C['shadow'], 0.35))
-    circle(ctx, 0, 0, 78, P['red'])
+    circle(ctx, 0, 0, 78, PINK)
+    ctx.new_sub_path()
+    ctx.arc(0, 0, 78, 0, 2 * math.pi)
+    ctx.set_line_width(7)
+    src(ctx, INK)
+    ctx.stroke()
     circle(ctx, 0, 0, 66, alpha(C['white'], 0.0))
     ctx.new_sub_path()
     ctx.arc(0, 0, 66, 0, 2 * math.pi)
     ctx.set_line_width(4)
     src(ctx, C['white'])
     ctx.stroke()
-    text(ctx, 'NEU!', 0, 4, 52, C['white'], font=SLAB)
+    ptext(ctx, 'NEU!', 0, 2, 56, WHITE, outline=6)
     ctx.restore()
 
 
 def info(ctx, T, t0, title, sub, col=None, y=1520):
-    card(ctx, T, t0, [(title, 66 if len(title) < 15 else 54, SLAB, P['ink']), (sub, 34, TYPE, col or P['red'])], 540, y, -2)
+    card(ctx, T, t0, [(title, 70 if len(title) < 15 else 56, SLAB, P['ink']), (sub, 34, TYPE, col or P['red'])], 540, y, -2, bg=YEL)
 
 
 def url_card(ctx, T, t0, x, y, s=1.0):
@@ -151,16 +243,11 @@ def url_card(ctx, T, t0, x, y, s=1.0):
     ctx.translate(x, y)
     ctx.rotate(math.radians(-3))
     ctx.scale(k * s, k * s)
-    tw = text_size(ctx, 'MUSCHELTAL', 92, SLAB)[0]
-    w, h = tw + 210, 190
-    fill_rrect(ctx, -w / 2 + 10, -h / 2 + 14, w, h, 40, alpha(C['shadow'], 0.45))
-    fill_rrect(ctx, -w / 2, -h / 2, w, h, 40, hexc('#FFD23A'))
-    ctx.set_line_width(7)
-    rrect(ctx, -w / 2, -h / 2, w, h, 40)
-    src(ctx, hexc('#2A1B12'))
-    ctx.stroke()
-    shell_icon(ctx, -w / 2 + 92, -14, 1.35)
-    text(ctx, 'MUSCHELTAL', 62, 6, 92, hexc('#2A1B12'), font=SLAB)
+    tw = ptw(ctx, 'MUSCHELTAL', 110)
+    w, h = tw + 220, 200
+    pop_box(ctx, w, h, YEL, r=46, lw=8, sh=16)
+    shell_icon(ctx, -w / 2 + 96, -14, 1.4)
+    ptext(ctx, 'MUSCHELTAL', 62, 4, 110, WHITE, outline=12)
     ctx.restore()
 
 
@@ -192,10 +279,11 @@ def counter(ctx, T, t0, val, lab, x, y, col):
     ctx.translate(x, y)
     ctx.rotate(math.radians(-3 if x < 540 else 3))
     ctx.scale(k, k)
-    fill_rrect(ctx, -210 + 8, -110 + 12, 420, 220, 26, alpha(C['shadow'], 0.35))
-    fill_rrect(ctx, -210, -110, 420, 220, 26, P['paper'])
-    text(ctx, f'{v}' + ('+' if val >= 800 else ''), 0, -22, 110, col, font=SLAB)
-    text(ctx, lab, 0, 62, 40, P['ink'], font=SLAB)
+    pop_box(ctx, 420, 230, WHITE, r=40)
+    ptext(ctx, f'{v}' + ('+' if val >= 800 else ''), 0, -26, 120, col, outline=10)
+    tw = ptw(ctx, lab, 38, SUBF, True)
+    fill_rrect(ctx, -tw / 2 - 22, 40, tw + 44, 56, 28, INK)
+    ptext(ctx, lab, 0, 68, 38, WHITE, SUBF, True)
     ctx.restore()
 
 
@@ -207,13 +295,18 @@ def progress(ctx, T, t0, x, y):
     ctx.translate(x, y)
     ctx.rotate(math.radians(2))
     ctx.scale(k, k)
-    fill_rrect(ctx, -380 + 8, -95 + 12, 760, 190, 24, alpha(C['shadow'], 0.35))
-    fill_rrect(ctx, -380, -95, 760, 190, 24, P['paper'])
-    text(ctx, 'BAUFORTSCHRITT', 0, -54, 34, P['ink'], font=SLAB)
-    fill_rrect(ctx, -330, -20, 660, 46, 23, hexc('#E9DCC0'))
+    pop_box(ctx, 760, 200, WHITE, r=36)
+    ptext(ctx, 'BAUFORTSCHRITT', 0, -56, 40, INK)
+    fill_rrect(ctx, -330, -24, 660, 50, 25, hexc('#F2E6CC'))
     f = 1185 / 1750 * ease(T, t0 + 0.2, t0 + 1.4)
-    fill_rrect(ctx, -330, -20, max(46, 660 * f), 46, 23, hexc('#2FA35A'))
-    text(ctx, f'{int(1750 * f):,} VON 1.750 MUSCHELN'.replace(',', '.'), 0, 58, 32, P['ink'], font=SLAB)
+    fill_rrect(ctx, -330, -24, max(50, 660 * f), 50, 25, TEAL)
+    for i in range(int(660 * f / 40)):
+        line(ctx, -320 + i * 40, 22, -300 + i * 40, -20, 8, alpha(WHITE, 0.25))
+    rrect(ctx, -330, -24, 660, 50, 25)
+    ctx.set_line_width(5)
+    src(ctx, INK)
+    ctx.stroke()
+    ptext(ctx, f'{int(1750 * f):,} VON 1.750 MUSCHELN'.replace(',', '.'), 0, 62, 34, INK, SUBF, True)
     ctx.restore()
 
 
@@ -245,8 +338,11 @@ def hut(ctx, T, t0, x, y):
     poly(ctx, [(-125, -140), (0, -235), (125, -140)], C['pink2'])
     poly(ctx, [(-105, -146), (0, -222), (105, -146)], C['pink'])
     fill_rrect(ctx, -30, -100, 60, 100, 10, hexc('#7FC8C2'))
-    fill_rrect(ctx, -95, -305, 190, 58, 6, P['paper'])
-    text(ctx, 'DEIN NAME', 0, -276, 30, P['ink'], font=SLAB)
+    ctx.save()
+    ctx.translate(0, -276)
+    pop_box(ctx, 230, 70, YEL, r=20, lw=5, sh=7)
+    ptext(ctx, 'DEIN NAME', 0, 0, 36, INK)
+    ctx.restore()
     line(ctx, 0, -247, 0, -236, 6, P['gold'])
     ctx.restore()
 
@@ -308,20 +404,20 @@ def sc_vote(ctx, T, t0):
         ctx.save()
         ctx.translate(540, 1560)
         ctx.scale(k, k)
-        fill_rrect(ctx, -300 + 6, -70 + 10, 600, 140, 40, alpha(C['shadow'], 0.35))
-        fill_rrect(ctx, -300, -70, 600, 140, 40, C['white'])
-        poly(ctx, [(-200, 60), (-150, 60), (-230, 120)], C['white'])
+        poly(ctx, [(-220, 60), (-160, 60), (-260, 135)], INK)
+        pop_box(ctx, 720, 150, TEAL, r=50)
+        poly(ctx, [(-216, 66), (-170, 66), (-246, 118)], TEAL)
         for i in range(3):
-            circle(ctx, -200 + i * 40, 0, 12, hexc('#B9C2CF'))
-        text(ctx, 'IN DEN KOMMENTAREN', 70, 2, 40, P['ink'], font=SLAB)
+            circle(ctx, -300 + i * 34, 0, 11, WHITE)
+        ptext(ctx, 'IN DEN KOMMENTAREN', 70, 0, 46, WHITE, outline=8)
         ctx.restore()
 
 
 def sc_islands(ctx, T, t0):
     shot(ctx, 'beide', ease(T, t0, t0 + 4.6), 1.0, 1.1, 0.5, 0.5)
     shade(ctx)
-    counter(ctx, T, nw('800') - 0.2, 812, 'BEWOHNER', 300, 1450, P['red'])
-    counter(ctx, T, nw('zwei', 1) - 0.2, 2, 'INSELN', 780, 1450, hexc('#14869A'))
+    counter(ctx, T, nw('800') - 0.2, 812, 'BEWOHNER', 300, 1450, PINK)
+    counter(ctx, T, nw('zwei', 1) - 0.2, 2, 'INSELN', 780, 1450, TEAL)
     t_b = nw('und', 0, after=nw('inseln')) - 0.1
     if T < t_b:
         card(ctx, T, t0 + 0.05, [('SCHON JETZT', 56, SLAB, P['ink'])], 540, 330, -2)
@@ -363,9 +459,8 @@ def sc_outro(ctx, T, t0):
         ctx.translate(540, 530)
         ctx.scale(max(k, 0.01), max(k, 0.01))
         on = T >= tap
-        fill_rrect(ctx, -170 + 6, -50 + 10, 340, 100, 14, alpha(C['shadow'], 0.35))
-        fill_rrect(ctx, -170, -50, 340, 100, 14, C['green'] if on else P['red'])
-        text(ctx, 'GEFOLGT' if on else 'FOLGEN', -24 if on else 0, 0, 48, C['white'], font=SLAB)
+        pop_box(ctx, 380, 116, TEAL if on else PINK, r=58)
+        ptext(ctx, 'GEFOLGT' if on else 'FOLGEN', -24 if on else 0, 0, 56, WHITE, outline=8)
         if on:
             tick_mark(ctx, 120, 0, 34, C['white'])
         ctx.restore()
