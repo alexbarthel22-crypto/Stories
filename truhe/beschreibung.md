@@ -2,7 +2,7 @@
 
 ## TikTok-Beschreibung
 
-Muschelbert kommt von der Kreuzfahrt zurück und wirft seine GANZE Tiefkühltruhe weg 🧊🗑️ Dabei ist alles steinhart gefroren! Vor jeder Reise legt er eine kleine Muschel auf einen Becher Eis 🐚 Warum wirft er das Essen weg? 🤔
+Muschelbert wirft seine KOMPLETTE Tiefkühltruhe in den Müll 🗑️🧊 Alles steinhart gefroren, alles noch monatelang haltbar! Shelly hält ihn für verrückt – doch er hat einen sehr guten Grund 🐚 Kommst du drauf? 🤔
 Schreib deine Lösung in die Kommentare, BEVOR du sie hörst! 👇
 Wohnst du schon in Muscheltal? Folg mir und du bekommst eine Hütte mit deinem Namen 🏡
 

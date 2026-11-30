@@ -41,10 +41,17 @@ def put(name, t, g=0.0, maxlen=None, rev=False):
 sc = {n: t for n, t, _ in h.SC}
 for n, t, _ in h.SC[1:]:
     put('swoosh', t - 0.1, -13)
-put('doors', 0.6, -14, maxlen=1.0)
-for i in range(3):
-    put('whoosh', 2.3 + i * 0.55, -12)
-    put('boom', 2.3 + i * 0.55 + 0.85, -20)
+for nm in ('fischstäbchen', 'pizza', 'erbsen'):
+    tt = nw(nm) - 0.15
+    put('whoosh', tt, -10)
+    put('boom', tt + 0.75, -12)
+    put('pop', tt, -10)
+put('boom', 0.05, -12)
+put('pop', nw('alles') - 0.1, -10)
+put('pop', nw('monatelang') - 0.2, -10)
+put('pop', nw('shelly') - 0.2, -8)
+put('boom', nw('doch') - 0.1, -10)
+put('waves', sc['cruise'], -18, maxlen=2.5)
 put('waves', sc['shelly'], -22, maxlen=2.0)
 put('gull', sc['shelly'] + 0.3, -18)
 put('steps', sc['return'], -16, maxlen=1.0)
@@ -53,7 +60,7 @@ t_take = nw('trägt') - 0.1
 for i in range(3):
     put('whoosh', t_take + i * 0.5, -12)
     put('boom', t_take + i * 0.5 + 0.85, -20)
-for t in [0.1, 2.3, 4.4, nw('gefrieren') - 0.4, nw('legt') - 0.1, nw('stellt') - 0.1, sc['shelly'] + 0.05, nw('schaut') - 0.1, t_take,
+for t in [0.1, sc['cruise'] + 0.05, nw('gefrieren') - 0.4, nw('legt') - 0.1, nw('stellt') - 0.1, sc['shelly'] + 0.05, nw('schaut') - 0.1, t_take,
           sc['question'] + 0.05, nw('warum') - 0.1, nw('schreibt') - 0.1, TW('hier'), TW('nicht') - 0.2, TW('eis', 0, after=nw('ausgefallen')) - 0.2,
           TW('muschel', 0, after=nw('geschmolzen')) - 0.2, TW('später') - 0.1, TW('aufgetaut') - 0.4, TW('weil') - 0.1, TW('wärst') - 0.05,
           TW('wohnst') - 0.6, TW('folge') - 0.05, TW('hütte') - 0.2]:

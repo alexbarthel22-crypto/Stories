@@ -520,34 +520,121 @@ def macro(ctx, T, frozen=1.0, shell_y=1.0, level=0.72, temp='-18°', on=True, wa
 
 
 # ---------------------------------------------------------------- Szenen
+def product_card(ctx, T, t0, name, x, y, rot):
+    if T < t0 or not UI_ON[0]:
+        return
+    k = back_out(T, t0, t0 + 0.3, 2.2)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(math.radians(rot))
+    ctx.scale(max(k, 0.01), max(k, 0.01))
+    fill_rrect(ctx, -150 + 8, -170 + 12, 300, 340, 22, alpha(C['shadow'], 0.4))
+    fill_rrect(ctx, -150, -170, 300, 340, 22, P['paper'])
+    food(ctx, name, -75, -40, 1.5, 0.6)
+    fill_rrect(ctx, -130, 70, 260, 80, 14, hexc('#2F8A4A'))
+    text(ctx, 'HALTBAR', -10, 92, 30, C['white'], font=SLAB)
+    text(ctx, 'BIS 2027', -10, 128, 30, C['white'], font=SLAB)
+    check_icon(ctx, 100, 110, 24)
+    ctx.restore()
+
+
+def vignette(ctx, a, col=(0.05, 0.02, 0.02)):
+    if a <= 0:
+        return
+    g = cairo.RadialGradient(W / 2, H / 2, 250, W / 2, H / 2, 1150)
+    g.add_color_stop_rgba(0, *col, 0)
+    g.add_color_stop_rgba(1, *col, a)
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source(g)
+    ctx.fill()
+
+
 def sc_hook(ctx, T, t0):
-    t_open = 0.6
-    lid = ease(T, t_open, t_open + 0.6)
-    t_take = nw('dabei', 0) - 0.3 if False else 2.3
-    took = []
-    flying = []
-    for i, nm in enumerate(('fisch', 'pizza', 'erbsen')):
-        tt = t_take + i * 0.55
+    t_items = [nw('fischstäbchen') - 0.15, nw('pizza') - 0.15, nw('erbsen') - 0.15]
+    t_sh = nw('shelly') - 0.2
+    t_doch = nw('doch') - 0.1
+    lid = 1.0
+    took, flying = [], []
+    for nm, tt in zip(('fisch', 'pizza', 'erbsen'), t_items):
         if T >= tt:
             took.append(nm)
-            if T < tt + 0.9:
-                flying.append((nm, ease(T, tt, tt + 0.9)))
-    cx, cy, z = cam_path(T, [(0, 300, 1060, 1.25), (1.8, 380, 1060, 1.1), (3.0, 560, 1060, 0.98), (5.9, 560, 1060, 0.98)])
+            if T < tt + 0.8:
+                flying.append((nm, ease(T, tt, tt + 0.8)))
+    shake = 0.0
+    for tt in t_items:
+        if tt + 0.75 <= T < tt + 1.0:
+            shake = 1 - (T - tt - 0.75) / 0.25
+    cx, cy, z = cam_path(T, [(0, 260, 1000, 1.45), (1.6, 300, 1020, 1.3), (3.4, 560, 1060, 0.98), (t_sh - 0.3, 560, 1060, 0.98),
+                             (t_sh + 0.3, 880, 1080, 1.35), (t_doch - 0.2, 880, 1080, 1.35), (t_doch + 0.5, 360, 1020, 1.7), (14.0, 380, 1020, 1.8)])
+    cx += math.sin(T * 70) * 14 * shake
+    cy += math.cos(T * 60) * 10 * shake
 
     def extra():
         suitcase(ctx, 600, FLOOR + 10, 1.5)
-        bert_fig(ctx, T, 380, 1, arm=(30, -120) if flying else None)
+        arm = (30, -150) if (T < 3.2 or flying) else ((20, -100) if T > t_doch else None)
+        bert_fig(ctx, T, 380, 1, arm=arm)
+        if T < 3.2:
+            for i, nm in enumerate(('fisch', 'pizza', 'erbsen')):
+                food(ctx, nm, 300 + i * 30, FLOOR - 470 - i * 70 + math.sin(T * 4 + i) * 6, 1.2)
+        shelly_fig(ctx, T, 900, 'o' if T >= t_sh else 'smile', {'R': (40, -150), 'L': (-40, -150)} if T >= t_sh else None, face=-0.4)
         for nm, k in flying:
-            x = lerp(200, 1050, k)
-            y = lerp(FLOOR - 340, FLOOR - 220, k) - math.sin(k * math.pi) * 360
+            x = lerp(260, 1050, k)
+            y = lerp(FLOOR - 420, FLOOR - 220, k) - math.sin(k * math.pi) * 360
             food(ctx, nm, x - 50, y, 1.3)
-    zoomed(ctx, cx, cy, z, lambda: world(ctx, T, lid=lid, take=took, bin_lid=1.0 if flying else 0.0, extra=extra))
-    card(ctx, T, 0.1, [('NACH 3 WOCHEN', 40, SLAB, P['ink']), ('KREUZFAHRT …', 56, SLAB, P['red'])], 540, 300, -2)
-    if T >= 2.3:
-        card(ctx, T, 2.3, [('ALLES IN DEN MÜLL?!', 50, SLAB, P['red'])], 540, 500, 2)
-    t_h = nw('steinhart') if any(_norm(w[0]) == 'steinhart' for w in NEW) else 4.4
-    if T >= t_h:
-        card(ctx, T, t_h, [('DABEI STEINHART', 44, SLAB, P['ink']), ('GEFROREN: -18°', 50, SLAB, hexc('#2F6FC4'))], 540, 700, -2)
+    zoomed(ctx, cx, cy, z, lambda: world(ctx, T, lid=lid, take=took if T >= 3.2 else ('fisch', 'pizza', 'erbsen'),
+                                         bin_lid=1.0 if flying else 0.0, extra=extra))
+    dark = ease(T, t_doch, t_doch + 0.5)
+    vignette(ctx, 0.35 + 0.15 * math.sin(T * 6) if T < t_doch else 0.35 + 0.45 * dark)
+    if dark > 0:
+        rect(ctx, 0, 0, W, H, alpha(hexc('#0B0E24'), 0.35 * dark))
+    if T < t_items[0] - 0.1:
+        card(ctx, T, 0.1, [('ER WIRFT', 50, SLAB, P['ink']), ('ALLES WEG!', 90, SLAB, P['red'])], 540, 330, -3)
+    elif T < t_sh:
+        for (nm, tt), (x, rot) in zip(zip(('fisch', 'pizza', 'erbsen'), t_items), ((230, -8), (540, 3), (850, 7))):
+            product_card(ctx, T, tt, nm, x, 560, rot)
+        if T >= nw('alles') - 0.1:
+            card(ctx, T, nw('alles') - 0.1, [('-18° STEINHART GEFROREN', 40, SLAB, hexc('#2F6FC4'))], 540, 300, -2)
+        if T >= nw('monatelang') - 0.2:
+            card(ctx, T, nw('monatelang') - 0.2, [('ALLES NOCH HALTBAR!', 50, SLAB, hexc('#2F8A4A'))], 540, 860, 2)
+    elif T < t_doch:
+        card(ctx, T, t_sh, [('BIST DU', 50, SLAB, P['ink']), ('VERRÜCKT?!', 90, SLAB, P['red'])], 540, 360, 3)
+    else:
+        card(ctx, T, t_doch + 0.2, [('DOCH ER HAT EINEN', 44, SLAB, P['ink']), ('SEHR GUTEN GRUND …', 56, SLAB, P['red'])], 540, 360, -2)
+
+
+def sc_cruise(ctx, T, t0):
+    vgrad(ctx, 0, 0, W, 1000, [(0, hexc('#7EC8F0')), (1, hexc('#CFEFFF'))])
+    circle(ctx, 820, 300, 90, alpha(hexc('#FFF3B0'), 0.6))
+    circle(ctx, 820, 300, 62, hexc('#FFE27A'))
+    for i, (cx, cy, s_) in enumerate([(200, 260, 60), (640, 180, 46)]):
+        cloud_shape(ctx, cx + T * 12, cy, s_, alpha(C['white'], 0.9))
+    vgrad(ctx, 0, 1000, W, 920, [(0, hexc('#3EB4D3')), (1, hexc('#1677A8'))])
+    for i in range(18):
+        xx = (i * 97 + T * 40) % (W + 100) - 50
+        line(ctx, xx, 1060 + (i % 6) * 120, xx + 60, 1060 + (i % 6) * 120, 4, alpha(C['white'], 0.4))
+    k = ease(T, t0, t0 + 3.0)
+    sx = lerp(1300, 380, k)
+    bob = math.sin(T * 2) * 8
+    ctx.save()
+    ctx.translate(sx, 1000 + bob)
+    poly(ctx, [(-360, -40), (360, -40), (300, 90), (-300, 90)], C['white'])
+    rect(ctx, -330, 30, 660, 24, hexc('#1D2A4D'))
+    rect(ctx, -260, -150, 480, 110, C['white'])
+    rect(ctx, -200, -240, 340, 90, C['white'])
+    for i in range(9):
+        circle(ctx, -230 + i * 52, -95, 12, hexc('#7FB6D8'))
+    for i in range(6):
+        circle(ctx, -170 + i * 52, -195, 12, hexc('#7FB6D8'))
+    rect(ctx, 80, -330, 70, 100, P['red'])
+    rect(ctx, 80, -330, 70, 22, hexc('#1D2A4D'))
+    for i in range(3):
+        circle(ctx, 115 + (T * 30 + i * 40) % 120 * 0.3, -360 - (T * 30 + i * 40) % 120, 22 + i * 6, alpha(C['white'], 0.7))
+    shell(ctx, -300, -10, 0.9)
+    ctx.restore()
+    for i in range(4):
+        line(ctx, sx + 380 + i * 40, 1090 + bob, sx + 440 + i * 60, 1100 + bob, 6, alpha(C['white'], 0.6))
+    card(ctx, T, t0 + 0.05, [('3 WOCHEN', 70, SLAB, P['ink']), ('KREUZFAHRT', 70, SLAB, P['red'])], 540, 360, -2)
+    calendar(ctx, T, t0 + 0.6, 820, 1560, 21)
 
 
 def sc_ritual(ctx, T, t0):
@@ -843,13 +930,14 @@ def sc_outro(ctx, T, t0):
 
 SC = [
     ('hook', 0.0, sc_hook),
-    ('ritual', nw('vor') - 0.1, sc_ritual),
-    ('shelly', nw('shelly') - 0.1, sc_shelly),
+    ('cruise', nw('er') - 0.1, sc_cruise),
+    ('ritual', nw('und', 0, after=nw('zurück')) - 0.05, sc_ritual),
+    ('shelly', nw('shelly', 1) - 0.1, sc_shelly),
     ('return', nw('als') - 0.1, sc_return),
-    ('question', nw('shelly', 1) - 0.1, sc_question),
+    ('question', nw('shelly', 2) - 0.1, sc_question),
     ('reveal', TW('hier') - 0.1, sc_reveal),
     ('rewind', TW('während') - 0.1, sc_rewind),
-    ('food', TW('das', 0, after=nw('gefroren', 2)) - 0.1, sc_food),
+    ('food', TW('das', 0, after=nw('später')) - 0.1, sc_food),
     ('why', TW('und', 0, after=nw('aufgetaut')) - 0.1, sc_why),
     ('you', TW('wärst') - 0.1, sc_you),
     ('outro', TW('und', 0, after=nw('kommentare', 1)) - 0.1, sc_outro),
