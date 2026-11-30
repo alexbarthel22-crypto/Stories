@@ -2,7 +2,7 @@
 
 ## TikTok-Beschreibung
 
-Muschelbert wirft seine KOMPLETTE Tiefkühltruhe in den Müll 🗑️🧊 Alles steinhart gefroren, alles noch monatelang haltbar! Shelly hält ihn für verrückt – doch er hat einen sehr guten Grund 🐚 Kommst du drauf? 🤔
+Muschelbert wirft seine GANZE Tiefkühltruhe weg 🗑️🧊 Alles gefroren, alles noch haltbar – WARUM?! 🐚🤔
 Schreib deine Lösung in die Kommentare, BEVOR du sie hörst! 👇
 Wohnst du schon in Muscheltal? Folg mir und du bekommst eine Hütte mit deinem Namen 🏡
 

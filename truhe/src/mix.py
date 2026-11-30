@@ -41,16 +41,16 @@ def put(name, t, g=0.0, maxlen=None, rev=False):
 sc = {n: t for n, t, _ in h.SC}
 for n, t, _ in h.SC[1:]:
     put('swoosh', t - 0.1, -13)
-for nm in ('fischstäbchen', 'pizza', 'erbsen'):
-    tt = nw(nm) - 0.15
+t_w = nw('wirft') - 0.1
+for i in range(3):
+    tt = t_w + 0.1 + i * 0.45
     put('whoosh', tt, -10)
-    put('boom', tt + 0.75, -12)
-    put('pop', tt, -10)
+    put('boom', tt + 0.65, -12)
+    put('pop', tt + 0.1, -10)
 put('boom', 0.05, -12)
 put('pop', nw('alles') - 0.1, -10)
-put('pop', nw('monatelang') - 0.2, -10)
-put('pop', nw('shelly') - 0.2, -8)
-put('boom', nw('doch') - 0.1, -10)
+put('pop', nw('haltbar') - 0.2, -10)
+put('boom', nw('warum') - 0.15, -8)
 put('waves', sc['cruise'], -18, maxlen=2.5)
 put('waves', sc['shelly'], -22, maxlen=2.0)
 put('gull', sc['shelly'] + 0.3, -18)
