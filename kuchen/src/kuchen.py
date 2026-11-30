@@ -41,10 +41,101 @@ blink = retro.blink
 INK = hexc('#2A1B12')
 
 
-def card(ctx, *a, **k):
+# ---------------------------------------------------------------- Pop-Stil
+HF, SUBF = 'Luckiest Guy', 'Fredoka'
+_RETRO_SLAB = SLAB
+SLAB = HF
+HOT, YEL, TEAL, WHT, PINKP = hexc('#FF3355'), hexc('#FFD23F'), hexc('#14A3B5'), hexc('#FFFFFF'), hexc('#E8467C')
+
+
+def ptext(ctx, s, x, y, size, col, font=HF, bold=False, outline=0, ocol=None, align='c'):
+    ctx.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    ctx.set_font_size(size)
+    e = ctx.text_extents(s)
+    xx = x - e.x_advance / 2 if align == 'c' else x
+    ctx.move_to(xx, y + size * (0.38 if font == HF else 0.34))
+    ctx.text_path(s)
+    if outline:
+        ctx.set_line_width(outline)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        src(ctx, ocol or INK)
+        ctx.stroke_preserve()
+    src(ctx, col)
+    ctx.fill()
+    return e.x_advance
+
+
+def ptw(ctx, s, size, font=HF, bold=False):
+    ctx.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    ctx.set_font_size(size)
+    return ctx.text_extents(s).x_advance
+
+
+def pop_box(ctx, w, h, bg, r=34, lw=7, sh=12):
+    fill_rrect(ctx, -w / 2 + sh * 0.4, -h / 2 + sh, w, h, r, INK)
+    fill_rrect(ctx, -w / 2, -h / 2, w, h, r, bg)
+    fill_rrect(ctx, -w / 2 + 14, -h / 2 + 10, w - 28, h * 0.3, r * 0.7, alpha(WHT, 0.22))
+    rrect(ctx, -w / 2, -h / 2, w, h, r)
+    ctx.set_line_width(lw)
+    src(ctx, INK)
+    ctx.stroke()
+
+
+def pop_in(T, t0):
+    d = T - t0
+    k = back_out(T, t0, t0 + 0.3, 2.6)
+    wob = math.sin(d * 18) * math.exp(-d * 6) * 7 if d > 0 else 0
+    return k, wob
+
+
+def _col(c):
+    if c is P['red']:
+        return HOT
+    if c is P['ink']:
+        return INK
+    return c
+
+
+def card(ctx, T, t0, lines, x=540, y=620, rot=-2.0, bg=None, w_min=0):
+    """Pop-Karte: Überschriften weiß mit dicker Kontur auf farbiger Box, Unterzeilen als Pillen."""
+    if not UI_ON[0] or T < t0:
+        return
+    k, wob = pop_in(T, t0)
+    if k <= 0.01:
+        return
     ctx.save()
     ctx.identity_matrix()
-    retro.paper_card(ctx, *a, **k)
+    rows = []
+    for s_, sz, f, col in lines:
+        sub = f != SLAB
+        rows.append((s_.upper(), sz * (0.9 if sub else 1.18), sub, _col(col)))
+    ws = [ptw(ctx, r_[0], r_[1], SUBF if r_[2] else HF, r_[2]) + (44 if r_[2] else 24) for r_ in rows]
+    w = min(990, max(max(ws) + 90, w_min))
+    h = sum(r_[1] * (1.3 if r_[2] else 1.12) for r_ in rows) + 60
+    main_col = next((r_[3] for r_ in rows if not r_[2]), INK)
+    if bg is None:
+        bg = YEL if main_col is INK else WHT
+    ctx.translate(x, y + math.sin(T * 2.2 + x) * 3)
+    ctx.rotate(math.radians(rot + wob))
+    ctx.scale(k, k)
+    pop_box(ctx, w, h, bg, r=38, lw=7, sh=12)
+    yy = -h / 2 + 30
+    for s_, size, sub, col in rows:
+        lh = size * (1.3 if sub else 1.12)
+        cy = yy + lh / 2
+        if sub:
+            tw = ptw(ctx, s_, size, SUBF, True)
+            pill = col if col is not INK else TEAL
+            fill_rrect(ctx, -tw / 2 - 22, cy - size * 0.64, tw + 44, size * 1.28, size * 0.64, pill)
+            ptext(ctx, s_, 0, cy, size, WHT, SUBF, True)
+        else:
+            if col is INK:
+                ptext(ctx, s_, 0, cy, size, INK)
+            else:
+                ptext(ctx, s_, 0, cy, size, WHT if bg is not WHT else col, outline=size * 0.16 if bg is not WHT else 0)
+                if bg is WHT:
+                    pass
+        yy += lh
     ctx.restore()
 
 
@@ -78,16 +169,15 @@ def badge(ctx, T, lab, col, t0):
     if k <= 0.01:
         return
     ctx.save()
-    ctx.translate(180, 175)
-    ctx.rotate(math.radians(-4))
+    ctx.translate(185, 175)
+    ctx.rotate(math.radians(-5))
     ctx.scale(k, k)
-    tw = text_size(ctx, lab, 44, SLAB)[0]
-    w = tw + 96
-    fill_rrect(ctx, -w / 2 + 5, -32, w, 80, 14, alpha(C['shadow'], 0.35))
-    fill_rrect(ctx, -w / 2, -40, w, 80, 14, col)
-    circle(ctx, -w / 2 + 38, 0, 20, C['white'])
-    text(ctx, '?' if lab == 'RÄTSEL' else '!', -w / 2 + 38, 1, 30, col, font=SLAB)
-    text(ctx, lab, 24, 2, 44, C['white'], font=SLAB)
+    tw = ptw(ctx, lab, 46)
+    w = tw + 110
+    pop_box(ctx, w, 86, HOT if lab == 'RÄTSEL' else hexc('#2FBF71'), r=43, lw=6, sh=8)
+    circle(ctx, -w / 2 + 44, 0, 24, WHT)
+    ptext(ctx, '?' if lab == 'RÄTSEL' else '!', -w / 2 + 44, 0, 36, HOT if lab == 'RÄTSEL' else hexc('#2FBF71'))
+    ptext(ctx, lab, 26, 0, 46, WHT, outline=7)
     ctx.restore()
 
 
@@ -97,10 +187,9 @@ def label(ctx, s, x, y, size, fg, bg, k=1.0):
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(k, k)
-    tw = text_size(ctx, s, size, SLAB)[0]
-    fill_rrect(ctx, -tw / 2 - 20 + 4, -size * 0.75 + 6, tw + 40, size * 1.5, size * 0.4, alpha(C['shadow'], 0.3))
-    fill_rrect(ctx, -tw / 2 - 20, -size * 0.75, tw + 40, size * 1.5, size * 0.4, bg)
-    text(ctx, s, 0, 2, size, fg, font=SLAB)
+    tw = ptw(ctx, s, size)
+    pop_box(ctx, tw + 56, size * 1.55, bg, r=size * 0.75, lw=6, sh=9)
+    ptext(ctx, s, 0, 0, size, WHT, outline=size * 0.14)
     ctx.restore()
 
 
@@ -118,7 +207,12 @@ def num_badge(ctx, n, x, y, k, col=None):
     ctx.set_line_width(4)
     src(ctx, C['white'])
     ctx.stroke()
-    text(ctx, str(n), 0, 2, 32, C['white'], font=SLAB)
+    ctx.new_sub_path()
+    ctx.arc(0, 0, 33, 0, 2 * math.pi)
+    ctx.set_line_width(5)
+    src(ctx, INK)
+    ctx.stroke()
+    ptext(ctx, str(n), 0, 0, 36, WHT, outline=5)
     ctx.restore()
 
 
@@ -448,41 +542,114 @@ def bakery(ctx, T, sold=(0, 0, 0), cake=True, cake_glow=0.0, guests=0, guest_exp
 
 
 # ---------------------------------------------------------------- Szenen
-def sc_hook(ctx, T, t0):
-    vgrad(ctx, 0, 0, W, H, [(0, hexc('#FFE9F0')), (1, hexc('#F7C9D8'))])
-    for i in range(0, W + 120, 120):
-        for j in range(0, H + 120, 120):
-            if (i // 120 + j // 120) % 2 == 0:
-                rect(ctx, i, j, 120, 120, alpha(C['white'], 0.25))
-    z = lerp(1.15, 1.0, ease(T, 0, 1.2))
+def slam(ctx, T, t0, s_, y, size, col, ocol=None, rot=-4, out=None):
+    """Wort knallt ins Bild (groß -> normal) mit dicker Kontur."""
+    if T < t0 or not UI_ON[0]:
+        return
+    d = T - t0
+    k = 1.0 + 1.6 * math.exp(-d * 14) if d < 0.5 else 1.0
+    a_ = clamp(d / 0.06)
+    if out is not None and T > out:
+        a_ = max(0, 1 - (T - out) / 0.15)
+    if a_ <= 0:
+        return
     ctx.save()
-    ctx.translate(540, 1080)
+    ctx.translate(540, y)
+    ctx.rotate(math.radians(rot + math.sin(T * 7) * 1.2))
+    ctx.scale(k, k)
+    ctx.push_group()
+    ptext(ctx, s_, 6, 12, size, INK, outline=size * 0.2, ocol=INK)
+    ptext(ctx, s_, 0, 0, size, col, outline=size * 0.2, ocol=ocol or INK)
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(a_)
+    ctx.restore()
+
+
+def rays(ctx, T, cx, cy, col1, col2):
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(T * 0.35)
+    for i in range(24):
+        a0 = i / 24 * math.pi * 2
+        ctx.move_to(0, 0)
+        ctx.arc(0, 0, 2400, a0, a0 + math.pi * 2 / 24)
+        ctx.close_path()
+        src(ctx, col1 if i % 2 else col2)
+        ctx.fill()
+    ctx.restore()
+
+
+def slash(ctx, T, t0, y, ang):
+    d = T - t0
+    if d < 0 or d > 0.35:
+        return
+    k = ease(d, 0, 0.18)
+    a_ = 1 - clamp((d - 0.18) / 0.17)
+    ctx.save()
+    ctx.translate(540, y)
+    ctx.rotate(ang)
+    x0, x1 = -900, lerp(-900, 900, k)
+    poly(ctx, [(x0, -4), (x1, -22), (x1 + 40, 0), (x1, 22), (x0, 4)], alpha(WHT, 0.95 * a_))
+    line(ctx, x0, 0, x1, 0, 6, alpha(HOT, a_))
+    ctx.restore()
+
+
+def sc_hook(ctx, T, t0):
+    t_k = nw('kuchen') - 0.25
+    t_d = nw('dreimal') - 0.25
+    rays(ctx, T, 540, 1080, hexc('#FFE3EC'), hexc('#FFC9DA'))
+    # Kamera-Punch am Anfang + Schläge
+    z = 1.0 + 0.9 * math.exp(-T * 6)
+    sh = 0.0
+    for tt in (0.0, t_k, t_d):
+        if 0 <= T - tt < 0.3:
+            sh = max(sh, 1 - (T - tt) / 0.3)
+    ctx.save()
+    ctx.translate(540 + math.sin(T * 80) * 22 * sh, 1120 + math.cos(T * 70) * 16 * sh)
     ctx.scale(z, z)
-    cake_top(ctx, 0, 0, 280, T)
+    ctx.rotate(-0.35 * math.exp(-T * 5))
+    cake_top(ctx, 0, 0, 270, T)
     for i in range(8):
-        a = i / 8 * math.pi * 2 - math.pi / 2
-        px, py = math.cos(a) * 430, math.sin(a) * 430
-        kk = back_out(T, 0.2 + i * 0.08, 0.5 + i * 0.08, 2.0)
+        a = i / 8 * math.pi * 2 - math.pi / 2 + T * 0.4
+        px, py = math.cos(a) * 420, math.sin(a) * 420
+        kk = back_out(T, 0.25 + i * 0.06, 0.55 + i * 0.06, 2.4)
         if kk > 0.01:
             ctx.save()
             ctx.translate(px, py)
             ctx.scale(kk, kk)
-            circle(ctx, 4, 6, 70, alpha(C['shadow'], 0.2))
-            circle(ctx, 0, 0, 70, C['white'])
-            circle(ctx, 0, 0, 54, hexc('#F2ECE2'))
-            text(ctx, '?', 0, 0, 56, P['red'], font=SLAB)
+            circle(ctx, 5, 8, 66, INK)
+            circle(ctx, 0, 0, 66, WHT)
+            ctx.new_sub_path()
+            ctx.arc(0, 0, 66, 0, 2 * math.pi)
+            ctx.set_line_width(6)
+            src(ctx, INK)
+            ctx.stroke()
+            ptext(ctx, '?', 0, 0, 64, HOT, outline=6)
             ctx.restore()
     ctx.restore()
-    t_d = nw('dreimal') - 0.2
-    if T >= t_d:
-        for i in range(3):
-            kk = pop(T, t_d + i * 0.15)
-            if kk > 0.01:
-                knife(ctx, 330 + i * 200, 1700, kk * 0.9, -0.5)
+    # Messer-Schnitte über den Screen
+    for i in range(3):
+        slash(ctx, T, t_d + i * 0.18, 980 + (i - 1) * 140, -0.35 + i * 0.35)
+    if 0 <= T < 0.12:
+        rect(ctx, 0, 0, W, H, alpha(WHT, 0.8 * (1 - T / 0.12)))
+    for tt in (t_k, t_d):
+        if 0 <= T - tt < 0.1:
+            rect(ctx, 0, 0, W, H, alpha(WHT, 0.5 * (1 - (T - tt) / 0.1)))
     red_glow(ctx, T, 1.0)
-    card(ctx, T, 0.05, [('8 GÄSTE · 1 KUCHEN', 50, SLAB, P['ink'])], 540, 300, -3)
+    slam(ctx, T, 0.05, '8 GÄSTE', 300, 130, WHT, rot=-5)
+    slam(ctx, T, t_k, '1 KUCHEN', 470, 110, YEL, rot=4)
     if T >= t_d:
-        card(ctx, T, t_d, [('NUR 3 SCHNITTE!', 74, SLAB, P['red'])], 540, 500, 2)
+        slam(ctx, T, t_d, 'NUR 3', 1680, 150, HOT, rot=-4)
+        slam(ctx, T, t_d + 0.2, 'SCHNITTE!', 1830, 120, WHT, rot=3)
+        for i in range(3):
+            kk = pop(T, t_d + 0.3 + i * 0.12)
+            if kk > 0.01:
+                ctx.save()
+                ctx.translate(250 + i * 290, 1500)
+                ctx.rotate(-0.6)
+                ctx.scale(kk, kk)
+                knife(ctx, -60, 0, 1.0, 0)
+                ctx.restore()
 
 
 def sc_map(ctx, T, t0):
