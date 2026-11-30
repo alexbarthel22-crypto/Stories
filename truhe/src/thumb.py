@@ -18,13 +18,9 @@ def extra():
 
 t.zoomed(c, 560, 1060, 0.98, lambda: t.world(c, T, lid=1.0, take=('fisch', 'pizza'), bin_lid=1.0, extra=extra))
 t.badge(c, 5, 'RÄTSEL', P['red'], 0)
-retro.paper_card(c, 5, 0, [('ALLES GEFROREN –', 50, SLAB, P['ink']), ('TROTZDEM IN', 50, SLAB, P['ink']), ('DEN MÜLL?', 84, SLAB, P['red'])], 540, 380, -2)
-# Becher-Lupe mit Muschel oben
-c.save(); c.translate(800, 700); c.scale(0.85, 0.85)
-circle(c, 6, 10, 190, alpha(C['shadow'], 0.35)); circle(c, 0, 0, 190, C['white'])
-c.new_sub_path(); c.arc(0, 0, 178, 0, 2 * math.pi); c.clip()
-vgrad(c, -190, -190, 380, 380, [(0, hexc('#EAF6FF')), (1, hexc('#B9D6E8'))])
-t.cup(c, 0, 150, 1.0, 0.72, 1.0, 1.0)
-c.restore()
-t.tag(c, '?', 650, 560, P['red'], 1.0, left=False)
+t.red_glow(c, 0.17, 1.0)
+retro.paper_card(c, 5, 0, [('ER WIRFT', 50, SLAB, P['ink']), ('ALLES WEG!', 90, SLAB, P['red'])], 540, 340, -3)
+for (nm, x, rot) in (('fisch', 230, -8), ('pizza', 540, 3), ('erbsen', 850, 7)):
+    t.product_card(c, 5, 0, nm, x, 640, rot)
+retro.paper_card(c, 5, 0, [('WARUM?!', 110, SLAB, P['red'])], 540, 1560, 3)
 s.write_to_png(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'thumbnail.png'))
