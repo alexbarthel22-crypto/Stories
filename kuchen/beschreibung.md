@@ -2,11 +2,11 @@
 
 ## TikTok-Beschreibung
 
-8 Gäste, 1 Kuchen – und Shelly darf nur 3-mal schneiden! 🎂🔪 In der Bäckerei von Muscheltal wollen 8 Bewohner ein genau gleich großes Stück von der Muscheltorte 🐚 Verschieben oder stapeln ist verboten. Wie schafft sie das? 🤔
-Schreib deine Lösung in die Kommentare, BEVOR du sie hörst! 👇
-Wohnst du schon in Muscheltal? Folg mir und du bekommst eine Hütte mit deinem Namen 🏡
+Nur 1 von 10 kommt drauf 🤯🎂 8 Gäste, 1 Torte – und nur 3 Schnitte für 8 gleich große Stücke! Verschieben und Stapeln verboten 🔪 Schaffst du's, BEVOR die Lösung kommt? 👀
+Schreib deine Lösung in die Kommentare 👇 und markier jemanden, der das NIE schafft 😏
+Wohnst du schon in Muscheltal? Folg mir und du bekommst eine Hütte mit deinem Namen 🐚🏡
 
-#rätsel #denksport #logikrätsel #fürdich #muscheltal
+#rätsel #denksport #iqtest #fürdich #muscheltal
 
 ## Credits
 
