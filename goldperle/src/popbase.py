@@ -96,8 +96,17 @@ def _col(c):
     return c
 
 
+SAFE_TOP = 260
+
+
+def safe_y(y):
+    """Alles im oberen Bildbereich unter die TikTok-Leiste schieben."""
+    return y + 125 if y < 720 else y
+
+
 def card(ctx, T, t0, lines, x=540, y=620, rot=-2.0, bg=None, w_min=0):
     """Pop-Karte: Überschriften weiß mit dicker Kontur auf farbiger Box, Unterzeilen als Pillen."""
+    y = safe_y(y)
     if not UI_ON[0] or T < t0:
         return
     k, wob = pop_in(T, t0)
@@ -169,12 +178,12 @@ def badge(ctx, T, lab, col, t0):
     if k <= 0.01:
         return
     ctx.save()
-    ctx.translate(185, 175)
-    ctx.rotate(math.radians(-5))
+    ctx.translate(540, SAFE_TOP + 40)
+    ctx.rotate(math.radians(-2))
     ctx.scale(k, k)
     tw = ptw(ctx, lab, 46)
     w = tw + 110
-    pop_box(ctx, w, 86, HOT if lab == 'RÄTSEL' else hexc('#2FBF71'), r=43, lw=6, sh=8)
+    pop_box(ctx, w, 80, HOT if lab == 'RÄTSEL' else hexc('#2FBF71'), r=43, lw=6, sh=8)
     circle(ctx, -w / 2 + 44, 0, 24, WHT)
     ptext(ctx, '?' if lab == 'RÄTSEL' else '!', -w / 2 + 44, 0, 36, HOT if lab == 'RÄTSEL' else hexc('#2FBF71'))
     ptext(ctx, lab, 26, 0, 46, WHT, outline=7)
@@ -182,6 +191,7 @@ def badge(ctx, T, lab, col, t0):
 
 
 def label(ctx, s, x, y, size, fg, bg, k=1.0):
+    y = safe_y(y)
     if k <= 0.01 or not UI_ON[0]:
         return
     ctx.save()
@@ -256,6 +266,7 @@ def shot(ctx, name, k, z0=1.0, z1=1.12, fx=0.5, fy=0.5):
 
 def slam(ctx, T, t0, s_, y, size, col, ocol=None, rot=-4, out=None):
     """Wort knallt ins Bild (groß -> normal) mit dicker Kontur."""
+    y = safe_y(y)
     if T < t0 or not UI_ON[0]:
         return
     d = T - t0

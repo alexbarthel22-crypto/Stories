@@ -378,9 +378,9 @@ def sc_hook(ctx, T, t0):
         if k <= 0.01:
             continue
         gl = 1.0 if (T >= t_g and i == hop) else 0.0
-        gift(ctx, x, 700 - (16 if gl else 0), 0.56 * k, RED, GOLD, None, glow=gl)
+        gift(ctx, x, 810 - (16 if gl else 0), 0.56 * k, RED, GOLD, None, glow=gl)
         if T >= t_g and i == hop:
-            ptext(ctx, '?', x, 560, 60, GOLD, outline=7)
+            ptext(ctx, '?', x, 680, 60, GOLD, outline=7)
     # Große Waage, wiegt schon
     ks = back_out(T, 0.5, 0.9, 2.0)
     if ks > 0.01:
@@ -396,14 +396,14 @@ def sc_hook(ctx, T, t0):
     slam(ctx, T, 0.05, '9 GESCHENKE', 290, 118, WHT, rot=-4)
     slam(ctx, T, nw('einem') - 0.2, '1 GOLDPERLE', 430, 100, GOLD, rot=3)
     if T >= t_g:
-        pearl(ctx, 905, 420, 34 * pop(T, t_g) + 0.01, T)
+        pearl(ctx, 915, 560, 34 * pop(T, t_g) + 0.01, T)
     if T >= t_w:
-        slam(ctx, T, t_w, 'NUR 2x WIEGEN!', 900, 112, HOT, rot=-3)
+        slam(ctx, T, t_w, 'NUR 2x WIEGEN!', 960, 112, HOT, rot=-3)
         for i in range(2):
             kk = pop(T, t_w + 0.3 + i * 0.15)
             if kk > 0.01:
                 ctx.save()
-                ctx.translate(430 + i * 220, 1060)
+                ctx.translate(430 + i * 220, 1110)
                 ctx.scale(kk, kk)
                 pop_box(ctx, 170, 90, WHT, r=45, lw=6, sh=8)
                 ptext(ctx, f'{i + 1}x', 0, 0, 56, GREEN, outline=6)
@@ -722,7 +722,7 @@ def sc_outro(ctx, T, t0):
     if UI_ON[0] and T >= tf:
         k = back_out(T, tf, tf + 0.3, 2.0)
         ctx.save()
-        ctx.translate(540, 570)
+        ctx.translate(540, 700)
         ctx.scale(sc_(k), sc_(k))
         on = T >= tap
         pop_box(ctx, 400, 120, GREEN if on else HOT, r=60)
