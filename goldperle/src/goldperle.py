@@ -102,36 +102,78 @@ def star(ctx, x, y, s, col, rot=0.0):
 
 
 def scale(ctx, x, y, s, tilt, left=(), right=(), T=0.0):
-    """Balkenwaage, Fuß bei (x, y). tilt > 0: linke Seite tiefer. left/right: Liste von Zeichenfunktionen (cx, cy)."""
+    """Balkenwaage (deutlich: Konturen, Zeiger, Skala). Fuß bei (x, y). tilt > 0: linke Seite tiefer."""
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(s, s)
-    brass, brass2 = hexc('#D9A441'), hexc('#A9772A')
-    fill_rrect(ctx, -110, -30, 220, 30, 12, brass2)
-    fill_rrect(ctx, -90, -44, 180, 20, 10, brass)
-    rect(ctx, -12, -420, 24, 380, brass)
-    rect(ctx, 4, -420, 8, 380, alpha(C['white'], 0.3))
-    circle(ctx, 0, -430, 22, brass2)
+    brass, brass2, hi = hexc('#F2BE45'), hexc('#B9822A'), hexc('#FFE39A')
+    ink = INK
+    lw = 7
+
+    def outline(draw):
+        draw()
+        ctx.set_line_width(lw)
+        src(ctx, ink)
+        ctx.stroke()
+    # Fuß
+    rrect(ctx, -130, -34, 260, 34, 14)
+    src(ctx, brass2)
+    ctx.fill_preserve()
+    ctx.set_line_width(lw)
+    src(ctx, ink)
+    ctx.stroke()
+    rrect(ctx, -96, -54, 192, 24, 12)
+    src(ctx, brass)
+    ctx.fill_preserve()
+    src(ctx, ink)
+    ctx.stroke()
+    # Säule
+    rrect(ctx, -16, -430, 32, 380, 10)
+    src(ctx, brass)
+    ctx.fill_preserve()
+    src(ctx, ink)
+    ctx.stroke()
+    rect(ctx, -6, -420, 8, 360, alpha(hi, 0.8))
+    # Skala + Zeiger
+    ctx.new_sub_path()
+    ctx.arc(0, -330, 70, math.radians(200), math.radians(340))
+    ctx.set_line_width(14)
+    src(ctx, hexc('#FFF4D0'))
+    ctx.stroke()
+    for i in range(-3, 4):
+        aa = math.radians(270 + i * 20)
+        line(ctx, math.cos(aa) * 60, -330 + math.sin(aa) * 60, math.cos(aa) * 80, -330 + math.sin(aa) * 80, 4 if i else 7, ink)
     a = tilt * 0.22
+    pa = math.radians(270) - a * 2.2
+    line(ctx, 0, -330, math.cos(pa) * 74, -330 + math.sin(pa) * 74, 6, hexc('#E0313D'))
+    circle(ctx, 0, -330, 9, ink)
+    # Balken
     L = 300
     lx, ly = -math.cos(a) * L, -430 + math.sin(a) * L
     rx, ry = math.cos(a) * L, -430 - math.sin(a) * L
-    line(ctx, lx, ly, rx, ry, 18, brass)
-    line(ctx, lx, ly - 4, rx, ry - 4, 5, alpha(C['white'], 0.35))
-    poly(ctx, [(0, -470), (-14, -430), (14, -430)], brass2)
+    line(ctx, lx, ly, rx, ry, 30, ink)
+    line(ctx, lx, ly, rx, ry, 20, brass)
+    line(ctx, lx, ly - 5, rx, ry - 5, 5, alpha(hi, 0.9))
+    circle(ctx, 0, -430, 26, ink)
+    circle(ctx, 0, -430, 20, brass2)
+    poly(ctx, [(0, -480), (-16, -440), (16, -440)], ink)
     for px, py, items in ((lx, ly, left), (rx, ry, right)):
-        circle(ctx, px, py, 10, brass2)
+        circle(ctx, px, py, 14, ink)
+        circle(ctx, px, py, 9, brass2)
         pan_y = py + 220
-        line(ctx, px, py, px - 120, pan_y, 4, brass2)
-        line(ctx, px, py, px + 120, pan_y, 4, brass2)
+        line(ctx, px, py, px - 130, pan_y, 6, ink)
+        line(ctx, px, py, px + 130, pan_y, 6, ink)
         for f in items:
             f(px, pan_y)
-        ctx.move_to(px - 150, pan_y)
-        ctx.curve_to(px - 120, pan_y + 50, px + 120, pan_y + 50, px + 150, pan_y)
+        ctx.move_to(px - 160, pan_y)
+        ctx.curve_to(px - 125, pan_y + 56, px + 125, pan_y + 56, px + 160, pan_y)
         ctx.close_path()
         src(ctx, brass)
-        ctx.fill()
-        line(ctx, px - 150, pan_y, px + 150, pan_y, 6, brass2)
+        ctx.fill_preserve()
+        ctx.set_line_width(lw)
+        src(ctx, ink)
+        ctx.stroke()
+        line(ctx, px - 120, pan_y + 12, px + 60, pan_y + 12, 5, alpha(hi, 0.9))
     ctx.restore()
 
 
@@ -328,29 +370,44 @@ def sc_hook(ctx, T, t0):
             sh = max(sh, 1 - (T - tt) / 0.3)
     ctx.save()
     ctx.translate(math.sin(T * 80) * 20 * sh, math.cos(T * 70) * 14 * sh)
-    z = 1.0 + 0.6 * math.exp(-T * 6)
-    ctx.translate(540, 1080)
-    ctx.scale(z, z)
-    ctx.translate(-540, -1080)
-    fl = int(T * 6) % 9 if T < t_g + 0.6 else 4
-    gift_grid(ctx, T, 540, 1080, 1.05, 0.1, glow_i=fl if T >= t_g else None, glow=1.0)
-    if T >= t_g:
-        if pop(T, t_g) > 0.01:
-            pearl(ctx, 540, 640, 54 * pop(T, t_g), T)
+    # Reihe mit 9 Geschenken, Glanz wandert
+    hop = int(T * 7) % 9
+    for i in range(9):
+        x = 540 + (i - 4) * 112
+        k = back_out(T, 0.1 + i * 0.06, 0.4 + i * 0.06, 2.4)
+        if k <= 0.01:
+            continue
+        gl = 1.0 if (T >= t_g and i == hop) else 0.0
+        gift(ctx, x, 700 - (16 if gl else 0), 0.56 * k, RED, GOLD, None, glow=gl)
+        if T >= t_g and i == hop:
+            ptext(ctx, '?', x, 560, 60, GOLD, outline=7)
+    # Große Waage, wiegt schon
+    ks = back_out(T, 0.5, 0.9, 2.0)
+    if ks > 0.01:
+        tilt = math.sin(T * 3.2) * 0.8
+        scale(ctx, 540, 1720, max(0.95 * ks, 0.01), tilt,
+              [lambda px, py: [gift(ctx, px + (j - 1) * 96, py, 0.6, RED, GOLD) for j in range(3)]],
+              [lambda px, py: [gift(ctx, px + (j - 1) * 96, py, 0.6, RED, GOLD) for j in range(3)]], T)
     ctx.restore()
-    if T >= t_w:
-        kk = pop(T, t_w + 0.15)
-        if kk > 0.01:
-            scale(ctx, 540, 1780, max(0.36 * kk, 0.01), math.sin(T * 5) * 0.6)
     for tt in (0.0, t_g, t_w):
         if 0 <= T - tt < 0.1:
             rect(ctx, 0, 0, W, H, alpha(WHT, 0.6 * (1 - (T - tt) / 0.1)))
     red_glow(ctx, T, 1.0)
-    slam(ctx, T, 0.05, '9 GESCHENKE', 300, 120, WHT, rot=-4)
-    slam(ctx, T, nw('einem') - 0.2, '1 GOLDPERLE', 460, 104, GOLD, rot=3)
+    slam(ctx, T, 0.05, '9 GESCHENKE', 290, 118, WHT, rot=-4)
+    slam(ctx, T, nw('einem') - 0.2, '1 GOLDPERLE', 430, 100, GOLD, rot=3)
+    if T >= t_g:
+        pearl(ctx, 905, 420, 34 * pop(T, t_g) + 0.01, T)
     if T >= t_w:
-        slam(ctx, T, t_w, 'NUR 2x', 1450, 150, HOT, rot=-4)
-        slam(ctx, T, t_w + 0.2, 'WIEGEN!', 1600, 120, WHT, rot=3)
+        slam(ctx, T, t_w, 'NUR 2x WIEGEN!', 900, 112, HOT, rot=-3)
+        for i in range(2):
+            kk = pop(T, t_w + 0.3 + i * 0.15)
+            if kk > 0.01:
+                ctx.save()
+                ctx.translate(430 + i * 220, 1060)
+                ctx.scale(kk, kk)
+                pop_box(ctx, 170, 90, WHT, r=45, lw=6, sh=8)
+                ptext(ctx, f'{i + 1}x', 0, 0, 56, GREEN, outline=6)
+                ctx.restore()
 
 
 def sc_plaza(ctx, T, t0):
