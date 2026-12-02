@@ -6,6 +6,7 @@ import cairo
 from draw import *
 from chars import shelly
 from figs import man
+import nature
 
 RED, GREEN, GOLD, GOLD2 = hexc('#E0313D'), hexc('#1E8C4E'), hexc('#F2C14E'), hexc('#C99A2E')
 GRP = [hexc('#E0313D'), hexc('#1E8C4E'), hexc('#2F7FD6')]
@@ -324,27 +325,11 @@ def sandman(ctx, x, y, s, T):
 
 
 def plaza(ctx, T, tree=True):
-    vgrad(ctx, 0, 0, W, 1250, [(0, hexc('#16204F')), (0.55, hexc('#3B2E73')), (1, hexc('#B05A7A'))])
-    r = random.Random(1)
-    for i in range(70):
-        circle(ctx, r.uniform(0, W), r.uniform(0, 800), r.uniform(1.5, 3.5), alpha(C['white'], 0.5 + 0.5 * math.sin(T * 2 + i)))
-    circle(ctx, 860, 260, 70, alpha(hexc('#FFF6D6'), 0.25))
-    circle(ctx, 860, 260, 46, hexc('#FFF4CC'))
-    vgrad(ctx, 0, 1050, W, 120, [(0, hexc('#2E3577')), (1, hexc('#4A4F98'))])
-    for i in range(6):
-        hx = -40 + i * 200
-        rect(ctx, hx, 1000, 150, 110, hexc('#3A2F5E'))
-        poly(ctx, [(hx - 10, 1000), (hx + 75, 940), (hx + 160, 1000)], hexc('#2A2148'))
-        rect(ctx, hx + 55, 1040, 40, 40, alpha(hexc('#FFE6A8'), 0.9))
-        lights(ctx, [(hx - 10 + t * 17, 1000 - abs(t - 5) * -0 - (5 - abs(t - 5)) * 11) for t in range(11)], T + i, 5)
-    vgrad(ctx, 0, 1150, W, H - 1150, [(0, hexc('#E9D3A8')), (1, hexc('#D8BC8A'))])
-    for i in range(0, W, 140):
-        ellipse(ctx, i + 70, 1500, 60, 16, alpha(hexc('#C9A86E'), 0.4))
-    palm_lit(ctx, 90, 1250, 560, T, 1.1)
-    palm_lit(ctx, 990, 1250, 520, T + 1, 1.0)
-    if tree:
-        xmas_tree(ctx, 540, 1240, 0.95, T)
-    sandman(ctx, 930, 1560, 0.9, T)
+    def fg(c):
+        if tree:
+            xmas_tree(c, 540, 1240, 0.95, T)
+        sandman(c, 930, 1560, 0.9, T)
+    nature.night_beach(ctx, T, fg)
 
 
 # ---------------------------------------------------------------- Szenen
@@ -548,14 +533,8 @@ def sc_question(ctx, T, t0):
 
 
 def table(ctx, T):
-    vgrad(ctx, 0, 0, W, H, [(0, hexc('#1E1A3A')), (1, hexc('#3B2E73'))])
-    r = random.Random(5)
-    for i in range(40):
-        circle(ctx, r.uniform(0, W), r.uniform(0, H * 0.6), r.uniform(1.5, 3.5), alpha(C['white'], 0.4 + 0.4 * math.sin(T * 2 + i)))
-    lights(ctx, [(x, 140 + math.sin(x * 0.01) * 30 + 40) for x in range(-20, W + 60, 70)], T, 9)
-    vgrad(ctx, 0, 1500, W, 420, [(0, hexc('#8A5A3A')), (1, hexc('#6E4630'))])
-    rect(ctx, 0, 1500, W, 18, hexc('#A9744A'))
-    glitter(ctx, T, 30, 0.6)
+    nature.cozy_room(ctx, T)
+    glitter(ctx, T, 20, 0.4)
 
 
 def sc_groups(ctx, T, t0):
