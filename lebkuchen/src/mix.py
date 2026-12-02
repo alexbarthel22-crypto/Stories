@@ -80,7 +80,21 @@ voice[:ga] = vo[:ga]
 gi = int(h.gn(h.GAP_AT) * SR)
 rest = vo[ga:]
 voice[gi:gi + len(rest)] = rest[:N - gi]
-mix = (voice * db(5) + out)[:int(h.END * SR)]
+# Musik: "Winterherz" aus Muscheltal, unter der Stimme leicht abgesenkt
+mus = load(f'{ROOT}/audio/winterherz.mp3')[:N]
+mus = np.pad(mus, ((0, max(0, N - len(mus))), (0, 0)))
+mus *= db(-16) / max(1e-6, float(np.sqrt((mus ** 2).mean())))
+env = np.abs(voice).max(axis=1)
+w = int(0.25 * SR)
+env = np.convolve(env, np.ones(w) / w, mode='same')
+on = (env > 0.01).astype(np.float32)
+sm = int(0.3 * SR)
+on = np.convolve(on, np.ones(sm) / sm, mode='same')
+mgain = db(-1) * (1 - on) + db(-7) * on
+mus *= mgain[:, None]
+fi = int(0.4 * SR)
+mus[:fi] *= np.linspace(0, 1, fi)[:, None]
+mix = (voice * db(6) + out + mus)[:int(h.END * SR)]
 tmp = f'{ROOT}/audio/mix_raw.wav'
 with wave.open(tmp, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)

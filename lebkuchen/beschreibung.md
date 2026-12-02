@@ -10,4 +10,4 @@ Wohnst du schon in Muscheltal? Folg mir und du bekommst eine Hütte mit deinem N
 
 ## Credits
 
-Stimme: Google Gemini TTS (Puck). Schriften: Luckiest Guy (Apache 2.0), Fredoka (SIL Open Font License). Geräusche: Freesound (CC0).
+Stimme: Google Gemini TTS (Puck). Schriften: Luckiest Guy (Apache 2.0), Fredoka (SIL Open Font License). Geräusche: Freesound (CC0). Musik: „Winterherz“ aus Muscheltal.
